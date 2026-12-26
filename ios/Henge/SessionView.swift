@@ -48,6 +48,7 @@ struct SessionView: View {
     @State private var helperRunning = false
     @State private var shown = CGSize(width: 0.5, height: 0.5) // how much of the Mac's screen the zoomed view shows
     @Environment(\.scenePhase) private var scenePhase
+    @State private var pasteboardTurn = 0 // counts up when the paste button has to look at the clipboard again
 
 
     var body: some View {
@@ -348,6 +349,8 @@ struct SessionView: View {
     }
 
     /// The system's paste button: iOS asks no permission for it, as it would if the app read the clipboard itself.
+    /// It hides while there is no text to paste, and doesn't notice text copied in another app meanwhile. So it is
+    /// made anew when the clipboard changes and when Mac-light comes back to the front.
     private var pasteTool: some View {
         PasteButton(payloadType: String.self) { texts in
             if let text = texts.first { Sharing.paste(text) }
@@ -355,6 +358,9 @@ struct SessionView: View {
         .labelStyle(.iconOnly)
         .buttonBorderShape(.circle)
         .tint(Desk.raised)
+        .id(pasteboardTurn)
+        .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in pasteboardTurn += 1 }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in pasteboardTurn += 1 }
     }
 
     /// Hides the session's controls; four fingers on the screen bring them back. The first few times say so.

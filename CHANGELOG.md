@@ -14,6 +14,9 @@ Based on [Henge](https://github.com/Leviidev/Henge) at commit `86c81d0`. Changed
   ([Henge #241](https://github.com/Leviidev/Henge/pull/241)) and does the same for shared surfaces.
 - When a Mac cannot get enough memory, the message says whether storage or address space ran out
   ([Henge #221](https://github.com/Leviidev/Henge/issues/221); its cause was already fixed in Henge's #169).
+- The paste button comes back after text is copied in another app
+  ([Henge #226](https://github.com/Leviidev/Henge/issues/226)), with the fix from
+  [catnode's fork](https://github.com/catnode/Henge/commit/68f9cc9d1979dffa8d8fd156f9cc67fd519c88de).
 - Henge's update source, Bitrise build and screenshots are removed.
 
 # Henge's changelog
