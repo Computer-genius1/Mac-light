@@ -150,7 +150,7 @@ void henge_tl_app_on_change(void (*callback)(void)) { g_changed = callback; }
 
 int henge_tl_app_load(const char *app_path, char *err, size_t errlen) {
     @autoreleasepool {
-        if (atomic_load(&henge_tl_ran)) return snprintf(err, errlen, "One Mac app per launch: quit Henge (swipe it away) and open it again."), -1;
+        if (atomic_load(&henge_tl_ran)) return snprintf(err, errlen, "One Mac app per launch: quit Mac-light (swipe it away) and open it again."), -1;
         int vm = henge_vm_state();
         if (vm == 1 || vm == 3 || vm == 4) return snprintf(err, errlen, "Stop the Mac first: a Mac app and a Mac cannot run at once."), -1;
         HengeDualMapping *jit = henge_ios_jit_get_mapping();

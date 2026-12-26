@@ -578,6 +578,44 @@ static void test_adt_chosen_over_profile(void) {
     free(ram);
 }
 
+/* Mac-light's default: "MacBookAir10,1" is one byte longer than the firmware's model value, and grows
+   into its padding. The tree must keep its length and everything after the model must stay in place. */
+static void test_adt_macbook_air(void) {
+    uint64_t size = 1 << 20;
+    uint8_t *ram = calloc(1, size);
+    CHECK(ram != NULL);
+    if (!ram) return;
+    build_tree_adt();
+    uint64_t len = apos;
+    memcpy(ram, adt, len);
+    uint8_t *air_iom = memmem(ram, len, "arm-io,vmapple1", 15);
+    CHECK(hv_dt_fixup_start(ram, size, 0, "MacBook Air", "MacBookAir10,1") == 1);
+    CHECK(hv_dt_fixup_tree(0, len) == 1); /* the tree boot_args names */
+    uint8_t *m = memmem(ram, len, "MacBookAir10,1", 15); /* with its NUL */
+    CHECK(m != NULL);
+    if (m) CHECK(m[-4] == 15 && m[-3] == 0); /* the property's size covers the whole string */
+    CHECK(memmem(ram, len, "MacBook Air", 12));
+    CHECK(!memmem(ram, len, "VirtualMac2,1", 13));
+    CHECK(memmem(ram, len, "arm-io,vmapple1", 15) == air_iom);
+    uint8_t *before = malloc(len);
+    CHECK(before != NULL);
+    if (before) {
+        memcpy(before, ram, len);
+        hv_dt_fixup_poll();
+        CHECK(!memcmp(before, ram, len)); /* held: another pass changes nothing */
+        free(before);
+    }
+    hv_dt_fixup_stop();
+    /* One character more is refused, and the name still goes in. */
+    memcpy(ram, adt, len);
+    CHECK(hv_dt_fixup_start(ram, size, 0, "MacBook Air", "MacBookAir10,10") == 1);
+    CHECK(hv_dt_fixup_tree(0, len) == 1);
+    CHECK(memmem(ram, len, "VirtualMac2,1", 13));
+    CHECK(memmem(ram, len, "MacBook Air", 12));
+    hv_dt_fixup_stop();
+    free(ram);
+}
+
 static void test_adt_by_string(void) {
     static const uint8_t mac[6] = {0x02, 0x48, 0x56, 0x4d, 0x00, 0x01};
     HvPlatformId id;
@@ -720,6 +758,7 @@ int main(void) {
     test_string_tree();
     test_adt();
     test_adt_by_string();
+    test_adt_macbook_air();
     test_adt_chosen_over_profile();
     test_stop_waits_for_the_scan_thread();
     test_header_snapshot();

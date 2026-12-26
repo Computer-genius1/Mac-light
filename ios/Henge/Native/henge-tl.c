@@ -241,7 +241,7 @@ int henge_tl_ran_program(void) { return atomic_load(&runs); }
 void henge_tl_mark_ran(void) { atomic_store(&runs, 1); }
 
 int henge_tl_run(const char *path, const char *out_path, char *err, size_t errlen) {
-    if (atomic_load(&runs)) return snprintf(err, errlen, "One program per launch: quit Henge (swipe it away) and open it again to run another."), -1;
+    if (atomic_load(&runs)) return snprintf(err, errlen, "One program per launch: quit Mac-light (swipe it away) and open it again to run another."), -1;
     int vm = henge_vm_state();
     if (vm == 1 || vm == 3 || vm == 4) return snprintf(err, errlen, "Stop the Mac first: a Mac app and a Mac cannot run at once."), -1;
     HengeDualMapping *jit = henge_ios_jit_get_mapping();

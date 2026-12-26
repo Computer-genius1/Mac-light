@@ -695,7 +695,7 @@ int hv_snapshot_restore(const char *path, const char *ident, char *err, size_t e
     int hr = read_header(fd, &h, ident, NULL);
     if (hr) {
         close(fd);
-        return fail(err, errlen, hr == -2 ? "The saved Mac is from another build of Henge or another disk." : "The saved Mac is incomplete or damaged.");
+        return fail(err, errlen, hr == -2 ? "The saved Mac is from another build of Mac-light or another disk." : "The saved Mac is incomplete or damaged.");
     }
     char disk_now[256];
     h.disk[sizeof h.disk - 1] = 0;

@@ -1,5 +1,18 @@
 # Changelog
 
+## Mac-light 0.1.0 (unreleased)
+
+Based on [Henge](https://github.com/Leviidev/Henge) at commit `86c81d0`. Changed on 2026-12-26:
+
+- New Macs report themselves as an M1 MacBook Air (`MacBookAir10,1`), and the engine accepts that longer identifier.
+- A **Virtual** model keeps Apple's own virtual Mac identity.
+- Only macOS Sequoia is offered.
+- The app is named Mac-light, with its own bundle identifier, URL scheme and icon colour, so it installs beside Henge.
+- GitHub builds include the StikJIT fix for the high memory addresses iPads use.
+- Henge's update source, Bitrise build and screenshots are removed.
+
+# Henge's changelog
+
 Henge collects the fixes from the community forks of [Leviidev/Henge](https://github.com/Leviidev/Henge)
 into one build, with a few additions, aimed above all at iPad (tested hardware: iPad Pro M4).
 Every change keeps its original author in the git history.

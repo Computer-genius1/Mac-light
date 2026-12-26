@@ -37,9 +37,9 @@ typedef struct HvPlatformId {
     /* Model Number: the part number System Information shows beside the model identifier, eleven
        characters with the leading Z of a build-to-order machine. */
     char model_number[12];
-    /* The model identifier, in the firmware's thirteen-character slot: "iMac21,1", "Mac13,1",
-       "Macmini9,1", "Mac17,13". */
-    char model[13];
+    /* The model identifier: "iMac21,1", "Mac13,1", "Macmini9,1", "Mac17,13", "MacBookAir10,1".
+       Fourteen characters at most (host/dt_fixup.c, MODEL_MAX). */
+    char model[16];
     /* The product's name, in the firmware's twenty-three-character product-name slot. */
     char product_name[24];
     /* The chip, as the guest's config region carries it ("Apple M1", "Apple M1 Max"). */

@@ -144,6 +144,16 @@ static void test_model_choice(void) {
     CHECK(!strcmp(id.model, "Mac17,13")); /* an unknown model leaves the choice alone */
 }
 
+/* Mac-light's default Mac. Its identifier is the longest one: it must come through whole. */
+static void test_macbook_air(void) {
+    HvPlatformId id;
+    hv_platform_from_ecid(&id, 0x1234, mac, NULL);
+    CHECK(hv_platform_model(&id, "MacBookAir10,1"));
+    CHECK(!strcmp(id.model, "MacBookAir10,1"));
+    CHECK(!strcmp(id.product_name, "MacBook Air"));
+    CHECK(!strcmp(id.soc_name, "Apple M1"));
+}
+
 static void test_uuid_text(void) {
     HvPlatformId id;
     char text[37];
@@ -167,6 +177,7 @@ int main(void) {
     test_spread();
     test_serial_override();
     test_model_choice();
+    test_macbook_air();
     test_uuid_text();
     if (failures) fprintf(stderr, "test_platform: %d failure%s\n", failures, failures == 1 ? "" : "s");
     else printf("test_platform: all pass\n");

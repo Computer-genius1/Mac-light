@@ -1,7 +1,9 @@
-# Henge for iOS
+# Building Mac-light
+
+These are Henge's notes. "Henge" below is the app Mac-light is made from.
 
 The Henge app on HengeVM's engine. Build: `ios/scripts/package_ipa.sh` (writes
-`~/Desktop/Henge.ipa`; `--trollstore` writes `Henge.tipa`, for TrollStore and
+`~/Desktop/Mac-light.ipa`; `--trollstore` writes `Mac-light.tipa`, for TrollStore and
 TrollStore Lite, without the entitlements TrollStore bans). Needs Xcode 27 or later, xcodegen,
 and the prebuilt pieces
 `ios/scripts/fetch_deps.sh` copies from Husk (StikJIT, the pairing library,

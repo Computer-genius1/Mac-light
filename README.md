@@ -1,99 +1,61 @@
-<p align="center">
-  <img src="docs/icon.png" width="120" height="120" alt="Henge">
-</p>
+# Mac-light
 
-<h1 align="center">Henge</h1>
+Run macOS Sequoia on an iPad. Mac-light emulates an Apple silicon Mac that presents itself as an M1 MacBook Air.
 
-<p align="center">macOS on your iPhone and iPad.</p>
+Mac-light is a modified version of [Henge](https://github.com/Leviidev/Henge) by Leviidev and contributors. The
+emulator, the installer and the graphics are their work, and their commits are kept in this repository's history.
+Mac-light isn't affiliated with Henge or Apple.
 
-<p align="center">
-  <a href="#install">Install</a>
-  ·
-  <a href="docs/architecture.md">How it works</a>
-  ·
-  <a href="https://itslevii.dev">Website</a>
-  ·
-  <a href="https://github.com/Leviidev/Henge/releases">Releases</a>
-</p>
+> **Status: early.** No one has reported running Mac-light on an iPad yet. Don't keep anything important in the Mac.
 
-<p align="center">
-  <a href="https://github.com/Leviidev/Henge/releases"><img src="https://img.shields.io/github/downloads/Leviidev/Henge/total?style=flat-square&color=2E6BFF&labelColor=111111" alt="Downloads"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Leviidev/Henge?style=flat-square&color=2E6BFF&labelColor=111111" alt="GPL-2.0-or-later"></a>
-</p>
+## What you need
 
-Download macOS, install it on the device, and use it.
-
-- **Own emulator** — iOS gives apps no hypervisor, so Henge runs the Mac's arm64 code through its own JIT, with its own MMU and devices. It doesn't use QEMU or Virtualization.framework.
-- **Installs on the device** — Henge downloads Apple's restore image and restores it the way a Mac does. No Mac needed, and nothing is decrypted or patched.
-- **Graphics** — macOS draws through a virtual GPU, and Henge replays its commands with Metal. Safari and Electron apps like Discord draw on it.
-- **Touch** — The screen is a Magic Trackpad 2: two fingers to scroll, and the Mac's own gestures work on it — three-finger swipes for Spaces and Mission Control and more. The volume buttons are its buttons: up clicks, down right-clicks, hold to drag. Esc, Tab, Control, Option and Command sit above the keyboard.
-- **Keyboard and mouse** — On iPad, a Magic Keyboard or a Bluetooth keyboard and mouse drive the Mac directly.
-- **External display** — During a Mac session, connect a display with a video-capable USB-C cable or a USB-C/HDMI dock. The mode activates automatically: the monitor shows the Mac, while the iPhone or iPad keeps its trackpad and keyboard controls. Disconnect to return the image to the device. The existing guest resolution is preserved. On iOS 17–26 the same happens through an older iOS route, not yet tried on hardware; outside a Mac session the display mirrors the device. USB-C video is user-confirmed on an iPhone 17 Pro running iOS 27 (development build 0.1/2).
-- **Sharing** — Copy and paste between macOS and the device, and a shared folder that shows up in Files and on the Mac.
-- **Fits the screen** — On iPad, a new Mac gets a screen the shape of the iPad's, so there are no black bars.
-
-On an iPhone 17 Pro, macOS reaches the lock screen in about 15 seconds. Discord installs, opens in about 15 seconds, logs in and sends messages.
+- An iPad with an M1 or A14 chip or newer, on iPadOS 17 or later
+- About 43 GB free: 17 GB for the macOS download, which you can delete afterwards, and 26 GB for the Mac
+- A way to sideload: SideStore, AltStore or TrollStore
+- JIT turned on: StikDebug, the built-in helper (iPadOS 26 or later), TrollStore or a jailbreak
 
 ## Install
 
-Sideload `Henge.ipa` from [Releases](https://github.com/Leviidev/Henge/releases) with SideStore or AltStore, or install `Henge.tipa` with TrollStore or TrollStore Lite. To get updates in SideStore or AltStore, add Henge's source, `https://raw.githubusercontent.com/Leviidev/Henge/main/repo.json`, or `https://itslevii.dev/repo.json` for all of Leviidev's apps. iOS or iPadOS 17 or later, on an A14 or M1 chip or newer. So far it's tested only on an iPhone 17 Pro: iPad support is new and hasn't run on a real iPad yet.
+1. Open the [Actions tab](https://github.com/Computer-genius1/Mac-light/actions), choose the newest successful
+   **Build Mac-light** run and download **Mac-light-ipa**. You need to be signed in to GitHub.
+2. Unzip it and install `Mac-light.ipa` with SideStore or AltStore. For TrollStore, use **Mac-light-tipa**.
+3. Open Mac-light, turn on JIT and go to **Install**.
+4. Choose macOS Sequoia, then keep Mac-light open and the iPad plugged in until it finishes.
 
-- **JIT** is required: StikDebug, TrollStore (which stops at iOS 17.0), TrollStore Lite (which needs a jailbreak), a jailbreak on its own, or the StikJIT helper built into Henge (iOS 26 or later).
-- **Storage:** about 43 GB free for macOS Sequoia. That's 17 GB for the download, which you can delete afterwards, and 26 GB for the Mac.
-- **Memory:** a Mac gets 4, 6 or 8 GB. Sign Henge with the increased memory limit entitlement if your certificate has it.
+## macOS versions
 
-Then open the Install tab, pick macOS Sequoia 15.6.1, and keep Henge open with the device plugged in. Tahoe 26.6.2 and macOS 27.2 are offered too: both install and run on an iPhone 17 Pro, though Tahoe's first setup is slow and macOS 27 is the slowest (Safari's pages may stay blank on it). Sonoma 14.6.1 and Ventura 13.6 are smaller downloads (14.1 and 12.3 GB) for devices short on storage: they install, set up, and run Safari (both tested on an iPhone 17 Pro). Monterey isn't offered yet: it installs, but its desktop never appears.
+| Version | Status |
+| --- | --- |
+| Sequoia 15.6.1 | Installed by Mac-light |
+| Sequoia 15.8.5 | The goal. Try it with Software Update inside the Mac: not tested yet |
+| Tahoe and later | Planned. See [adding a macOS version](docs/macos-versions.md) |
 
-## Sharing with the Mac
+Mac-light installs 15.6.1 because it's the newest Sequoia restore image we've found on Apple's servers.
 
-Do this once for each Mac: open Terminal on the Mac, then in Henge open Details and tap **Type the Set Up Command**. Press Return on the Mac, and choose Allow when macOS asks about `henge-agent` and local networks. It needs the Mac's keyboard layout to be U.S.
+## The MacBook Air
 
-Then a Henge folder in the Mac's home folder is the same folder as Files › Henge › Shared. What you copy on the Mac is copied on the device too, and the paste button pastes from the device into the Mac.
+New Macs report themselves as a MacBook Air (`MacBookAir10,1`) with an Apple M1. That changes what macOS says it
+is running on. Underneath, the hardware is Apple's virtual Mac, not a copy of every MacBook Air part. You can pick
+another model in the Mac's settings. If Software Update misbehaves, choose **Virtual** there, restart the Mac and
+try again.
 
 ## Known limits
 
-- Signing in to an Apple Account inside macOS fails with a verification error.
-- Graphics are tested on macOS's own apps, Chrome, Firefox, VS Code and Discord. Other apps may draw wrongly.
-- On macOS Sonoma, switching to a dynamic wallpaper (such as Sonoma) can stop the screen updating; opening any app brings it back. On Ventura, the Calendar icon in the Dock is missing its date.
-- For the first few minutes after you log in, macOS is busy starting up in the background, so apps open more slowly.
-- Only one Mac can start per launch. Quit Henge and open it again to start another, and to start one again after restarting or shutting down macOS.
-- iPadOS keeps some keyboard shortcuts for itself, such as Command-Tab.
-- It's emulation, so it runs slower than a real Mac.
-
-## Screenshots
-
-<table>
-  <tr>
-    <td align="center" colspan="3"><img src="Screenshots/ipad.jpg" alt="Discord on an iPad"><br><sub>iPad</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><img src="Screenshots/macs.png" alt="Macs"><br><sub>Macs</sub></td>
-    <td align="center" width="33%"><img src="Screenshots/trackpad.png" alt="Trackpad"><br><sub>Trackpad</sub></td>
-    <td align="center" width="33%"><img src="Screenshots/install.png" alt="Install macOS"><br><sub>Install macOS</sub></td>
-  </tr>
-</table>
-
-<sub>Captured on a Mac: the app's own screens with sample data, at iPad and iPhone sizes, showing a frame from Henge's renderer.</sub>
+- It's emulation, so it's slower than a real Mac.
+- Signing in to an Apple Account inside macOS isn't expected to work. The setting for it is experimental, off by
+  default, and may break Apple's terms.
+- Only one Mac can start each time you open the app.
 
 ## Building
 
-To use Henge, install the [latest release](https://github.com/Leviidev/Henge/releases). Every change lands on `main` as it's made, so `main` can be unfinished between releases.
+Every push to `main` builds the app on GitHub. To build on a Mac, see [ios/README.md](ios/README.md). The source
+folders and internal names still say Henge, which makes it easier to bring in Henge's updates.
 
-On a Mac with Xcode 27 or later and `xcodegen`. Henge takes StikJIT, on-device pairing, libslirp and glib from a built [Husk](https://github.com/Leviidev/Husk) checkout at `~/Documents/Coding/Husk` (set `HUSK` to use another path):
+## License
 
-```bash
-ios/scripts/fetch_deps.sh
-tools/build_ios_restore.sh
-make ios-lib
-ios/scripts/package_ipa.sh
-```
+[GPL-2.0-or-later](LICENSE), like Henge. If you share a build, share its source too. It can't go on the App Store.
+See [docs/licensing.md](docs/licensing.md).
 
-That produces `~/Desktop/Henge.ipa`, and `package_ipa.sh --trollstore` writes `Henge.tipa`.
-
-`make` builds the engine for the Mac, `build/hengevm`, and `make test` runs its tests.
-
-## Licence
-
-GPL-2.0-or-later. Henge compiles in usbmuxd (GPLv2 or GPLv3) and code from Husk (GPL-2.0-or-later), so the shipped binary is a combined GPL work. It cannot go on the App Store. See [docs/licensing.md](docs/licensing.md).
-
-macOS and the Mac's boot ROM are Apple's and aren't part of Henge. Henge downloads both from Apple when you install.
+macOS and the Mac's boot ROM belong to Apple and aren't included. Mac-light downloads them from Apple when you
+install. Apple's macOS license applies to how you use it.

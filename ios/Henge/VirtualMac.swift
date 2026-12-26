@@ -14,12 +14,15 @@ enum MacHardwareIdentity {
         let chipName: String
     }
 
-    static let defaultProductName = "MacBook Pro 14-inch"
-    static let defaultModelID = "Mac17,13"
-    static let defaultBoardID = "J714AP"
-    static let defaultChipName = "Apple M5 Pro"
+    static let defaultProductName = "MacBook Air"
+    static let defaultModelID = "MacBookAir10,1"
+    static let defaultBoardID = "J313AP"
+    static let defaultChipName = "Apple M1"
 
     static let presets: [Preset] = [
+        Preset(id: "air13m1", title: "Air M1", productName: "MacBook Air", modelID: "MacBookAir10,1", boardID: "J313AP", chipName: "Apple M1"),
+        // As Apple's firmware names it. The one to try if Software Update misbehaves under another identity.
+        Preset(id: "virtual", title: "Virtual", productName: "Apple Virtual Machine 1", modelID: "VirtualMac2,1", boardID: "VMA2MACOSAP", chipName: "Apple M1"),
         Preset(id: "pro14m5p", title: "Pro 14\" M5 Pro", productName: "MacBook Pro 14-inch", modelID: "Mac17,13", boardID: "J714AP", chipName: "Apple M5 Pro"),
         Preset(id: "studio", title: "Mac Studio", productName: "Mac Studio", modelID: "Mac13,1", boardID: "J375cAP", chipName: "Apple M1 Max"),
         Preset(id: "mini", title: "Mac mini", productName: "Mac mini", modelID: "Macmini9,1", boardID: "J274AP", chipName: "Apple M1"),
@@ -173,9 +176,9 @@ struct VirtualMac: Identifiable, Codable, Hashable {
 
     var resolvedModelID: String {
         let trimmed = hardwareModelID?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if !trimmed.isEmpty { return String(trimmed.prefix(13)) }
+        if !trimmed.isEmpty { return String(trimmed.prefix(14)) }
         if reportHostIdentity == true, reportHostModelID == true {
-            return String(Device.snappedModelIdentifier(forOS: osName).prefix(13))
+            return String(Device.snappedModelIdentifier(forOS: osName).prefix(14))
         }
         return MacHardwareIdentity.defaultModelID
     }
@@ -226,7 +229,7 @@ struct VirtualMac: Identifiable, Codable, Hashable {
         }
         if hardwareModelID?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true {
             hardwareModelID = (reportHostIdentity == true && reportHostModelID == true)
-                ? String(Device.snappedModelIdentifier(forOS: osName).prefix(13))
+                ? String(Device.snappedModelIdentifier(forOS: osName).prefix(14))
                 : MacHardwareIdentity.defaultModelID
             changed = true
         }

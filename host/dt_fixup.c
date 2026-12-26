@@ -21,6 +21,9 @@
 
 #define STOCK_NAME "Apple Virtual Machine 1"
 #define STOCK_MODEL "VirtualMac2,1"
+/* One more than the stock model: "MacBookAir10,1" and its NUL take 15 bytes, which fit in the 16 the
+   tree pads the stock 14 to, so the value grows in place and nothing after it moves. */
+#define MODEL_MAX 14
 #define SCAN_WINDOW (256ull << 20)
 #define SCAN_EVERY 0.05
 #define GIVE_UP 120.0
@@ -201,7 +204,9 @@ static int identity_prop(const char *name, uint8_t *data, uint32_t len, uint32_t
 
 static const char *board_for_model(const char *model, char *board_up, size_t up_sz, char *board_lo, size_t lo_sz) {
     const char *board = "J714sAP";
-    if (model && !strcmp(model, "Mac17,3")) board = "J713sAP";
+    if (model && !strcmp(model, "MacBookAir10,1")) board = "J313AP";
+    else if (model && !strcmp(model, STOCK_MODEL)) board = "VMA2MACOSAP"; /* the virtual Mac as Apple made it */
+    else if (model && !strcmp(model, "Mac17,3")) board = "J713sAP";
     else if (model && !strcmp(model, "Mac17,4")) board = "J715sAP";
     else if (model && !strcmp(model, "Mac17,5")) board = "J714cAP";
     else if (model && !strcmp(model, "Mac13,1")) board = "J375cAP";
@@ -539,7 +544,7 @@ int hv_dt_fixup_start(uint8_t *r, uint64_t size, uint64_t base, const char *prod
         else snprintf(want_name, sizeof want_name, "%s", product_name);
     }
     if (model_id && *model_id) {
-        if (strlen(model_id) > strlen(STOCK_MODEL))
+        if (strlen(model_id) > MODEL_MAX)
             fprintf(stderr, "hengevm: device tree: \"%s\" is longer than the model slot; leaving it\n", model_id);
         else snprintf(want_model, sizeof want_model, "%s", model_id);
     }

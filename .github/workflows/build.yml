@@ -1,0 +1,108 @@
+# Tests Mac-light and builds its IPA on GitHub's own Macs, so nobody needs a Mac to make one.
+# Free while the repository is public. The IPA is unsigned: SideStore or AltStore signs it with your
+# own certificate when you install it. Download it from the run's page, under Artifacts.
+name: Build Mac-light
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+    paths-ignore: ['**.md']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSK: ${{ github.workspace }}/Husk
+  # Husk (GPL-2.0-or-later) has the networking and pairing libraries. Pinned, so a build does not change by itself.
+  HUSK_REV: 31453abb99a119c306ac891f4cb9e1bc963e11e4
+  IOS_DEPS: ${{ github.workspace }}/Husk/build/ios-arm64/sysroot
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mac identity (engine)
+        run: |
+          set -eux
+          for t in test_platform test_serial test_dt_fixup; do make "build/$t"; "build/$t"; done
+      - name: App logic
+        run: make test-identity test-jit-advice
+
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Mac-light
+      - uses: actions/checkout@v4
+        with:
+          repository: Leviidev/Husk
+          ref: ${{ env.HUSK_REV }}
+          path: Husk
+      - uses: actions/cache@v4
+        with:
+          path: |
+            Husk/third_party/build
+            Husk/build
+          key: husk-ios-arm64-${{ env.HUSK_REV }}
+      - name: Install build tools
+        run: |
+          set -euxo pipefail
+          brew install xcodegen meson ninja pkg-config
+          rustup target add aarch64-apple-ios
+      - name: Build the iOS libraries
+        working-directory: Husk
+        run: |
+          set -euxo pipefail
+          bash scripts/fetch_sources.sh
+          bash scripts/build_ios.sh libffi glib libslirp
+          bash scripts/build_rppairing_ios.sh
+      - name: Copy them into Mac-light
+        working-directory: Mac-light
+        run: zsh ios/scripts/fetch_deps.sh
+      # The stock StikJIT cuts off the high memory addresses iPads use (ci/build-stikjit.sh).
+      - name: Build StikJIT with the iPad fix
+        working-directory: Mac-light
+        run: |
+          set -euxo pipefail
+          bash ci/build-stikjit.sh "$GITHUB_WORKSPACE/StikJIT"
+          rm -rf ios/deps/StikJIT.xcframework
+          ditto "$GITHUB_WORKSPACE/StikJIT/StikJIT.xcframework" ios/deps/StikJIT.xcframework
+      - name: Build the engine
+        working-directory: Mac-light
+        run: |
+          set -euxo pipefail
+          zsh tools/build_ios_restore.sh
+          make ios-lib
+      - name: Package
+        working-directory: Mac-light
+        run: |
+          set -euxo pipefail
+          mkdir -p "$HOME/Desktop"
+          zsh ios/scripts/package_ipa.sh
+          zsh ios/scripts/package_ipa.sh --trollstore
+      - name: Show the build log
+        if: failure()
+        working-directory: Mac-light
+        run: |
+          grep -h "error:" ios/build/*.buildlog | sort -u | head -50 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mac-light-ipa
+          path: /Users/runner/Desktop/Mac-light.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mac-light-tipa
+          path: /Users/runner/Desktop/Mac-light.tipa
+          if-no-files-found: error

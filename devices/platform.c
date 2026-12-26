@@ -54,6 +54,7 @@ static const MacProfile profiles[] = {
    identity picker's 2026 14-inch MacBook Pro is a laptop; its chip is the one the model ships
    with. It is only chosen, never picked from the ECID. */
 static const MacProfile chosen_profiles[] = {
+    {"MacBookAir10,1", "MacBook Air", "Apple M1"}, /* Mac-light's default */
     {"Mac17,3", "MacBook Air 13\" (M5)", "Apple M5"},
     {"Mac17,4", "MacBook Air 15\" (M5)", "Apple M5"},
     {"Mac17,5", "MacBook Pro 14\" (M5)", "Apple M5"},

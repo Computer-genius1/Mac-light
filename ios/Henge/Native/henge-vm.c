@@ -105,13 +105,13 @@ static void on_exit(int reason) {
 /* Holds api_lock through creation so UI snapshots cannot see a partial board. */
 static int begin_start(char *err, size_t errlen) {
     if (atomic_load(&henge_tl_ran)) {
-        snprintf(err, errlen, "A Mac app ran in this launch. Quit Henge (swipe it away) and open it again to start a Mac.");
+        snprintf(err, errlen, "A Mac app ran in this launch. Quit Mac-light (swipe it away) and open it again to start a Mac.");
         return -1;
     }
     pthread_rwlock_wrlock(&api_lock);
     if ((state != 0 && state != 2) || installer_session) {
         snprintf(err, errlen, "%s", installer_session
-                 ? "The installer is still attached. Quit Henge and open it again before starting a Mac."
+                 ? "The installer is still attached. Quit Mac-light and open it again before starting a Mac."
                  : "The previous Mac is still running or finishing its shutdown.");
         pthread_rwlock_unlock(&api_lock);
         return -1;
@@ -225,7 +225,7 @@ static int boot_or_resume(const char *rom, const char *disk, const char *aux, ui
     if (begin_start(err, errlen)) return -1;
     HengeDualMapping *jit = henge_ios_jit_get_mapping();
     if (!jit || !jit->rw_addr) {
-        snprintf(err, errlen, "Henge has no JIT region. Turn on JIT first.");
+        snprintf(err, errlen, "Mac-light has no JIT region. Turn on JIT first.");
         return failed_start();
     }
     HvVmConfig c = {.rom = rom, .disk = disk, .aux = aux, .ecid = ecid, .seed = seed, .ram_mb = ram_mb, .ncpus = cpus, .log = 1,
@@ -274,7 +274,7 @@ int henge_vm_install(const char *rom, const char *disk, const char *aux, uint64_
     if (begin_start(err, errlen)) return -1;
     HengeDualMapping *jit = henge_ios_jit_get_mapping();
     if (!jit || !jit->rw_addr) {
-        snprintf(err, errlen, "Henge has no JIT region. Turn on JIT first.");
+        snprintf(err, errlen, "Mac-light has no JIT region. Turn on JIT first.");
         return failed_start();
     }
     HvVmConfig c = {.rom = rom, .disk = disk, .aux = aux, .ecid = ecid, .ram_mb = ram_mb, .ncpus = cpus, .log = 1,

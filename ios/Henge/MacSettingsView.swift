@@ -81,7 +81,7 @@ struct MacSettingsView: View {
 
                 DeskHeading("Mac Hardware Identity")
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 8) {
+                    ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) {
                         ForEach(MacHardwareIdentity.presets) { preset in
                             let selected = mac.resolvedModelID == preset.modelID && mac.resolvedProductName == preset.productName
                             Button(preset.title) {
@@ -98,7 +98,7 @@ struct MacSettingsView: View {
                             .background(selected ? Desk.accent : Desk.raised.opacity(0.6), in: Capsule())
                             .foregroundStyle(selected ? Color.white : Desk.text)
                         }
-                    }
+                    } }
 
                     identityField(title: "Model Name", text: Binding(
                         get: { mac.hardwareProductName ?? MacHardwareIdentity.defaultProductName },
@@ -107,7 +107,7 @@ struct MacSettingsView: View {
                     HStack(spacing: 10) {
                         identityField(title: "Model ID", text: Binding(
                             get: { mac.hardwareModelID ?? MacHardwareIdentity.defaultModelID },
-                            set: { mac.hardwareModelID = String($0.prefix(13)); save() }), monospaced: true)
+                            set: { mac.hardwareModelID = String($0.prefix(14)); save() }), monospaced: true)
                         identityField(title: "Board ID", text: Binding(
                             get: { mac.hardwareBoardID ?? MacHardwareIdentity.defaultBoardID },
                             set: { mac.hardwareBoardID = String($0.prefix(16)); save() }), monospaced: true)
@@ -250,7 +250,7 @@ struct MacSettingsView: View {
         VStack(spacing: 0) {
             if let name = machines.exporting {
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("Exporting \(name)… keep Henge open").font(.system(size: 15))
+                    Text("Exporting \(name)… keep Mac-light open").font(.system(size: 15))
                     DeskBar(fraction: machines.exported)
                 }
                 .padding(17)
@@ -260,9 +260,9 @@ struct MacSettingsView: View {
             if let folder = machines.lastExport {
                 divider
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Saved in Files, under Henge, Exports, \(folder.lastPathComponent). Deleting Henge deletes it too, so move it somewhere else first.")
+                    Text("Saved in Files, under Mac-light, Exports, \(folder.lastPathComponent). Deleting Mac-light deletes it too, so move it somewhere else first.")
                         .font(.system(size: 13)).foregroundStyle(Desk.dim)
-                    Button("Move Out of Henge…") { movingExport = true }
+                    Button("Move Out of Mac-light…") { movingExport = true }
                         .font(.system(size: 15, weight: .semibold)).foregroundStyle(Desk.accentLight)
                 }
                 .padding(17)
