@@ -1,3 +1,12 @@
+> [!CAUTION]
+> ## IMPORTANT DISCLAIMER: READ THIS BEFORE USING MAC-LIGHT
+>
+> **By using this software, you are technically violating Apple's macOS user agreement, which states that you are
+> required to run macOS only on a Mac.** An iPad is not a Mac.
+>
+> Read [Apple's software license agreements](https://www.apple.com/legal/sla/) before you continue. You use Mac-light
+> at your own risk, and you are responsible for how you use it. If you do not accept this, do not use Mac-light.
+
 # Mac-light
 
 Run macOS Sequoia on an iPad. Mac-light emulates an Apple silicon Mac that presents itself as an M1 MacBook Air.
