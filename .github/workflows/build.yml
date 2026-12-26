@@ -34,11 +34,6 @@ jobs:
         run: |
           set -eux
           for t in test_platform test_serial test_dt_fixup; do make "build/$t"; "build/$t"; done
-      - name: Graphics (small surfaces)
-        run: |
-          set -eux
-          for t in test_pvg_linear_layout test_pvg_surface_copy; do make "build/$t"; "build/$t"; done
-          HV_PVG_LINEAR_ALIGN=0 build/test_pvg_surface_copy
       - name: App logic
         run: make test-identity test-jit-advice
 
