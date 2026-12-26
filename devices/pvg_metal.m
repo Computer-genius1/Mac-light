@@ -74,7 +74,9 @@ enum { OBJ_BUFFER = 1, OBJ_TEXTURE = 2, OBJ_FUNCTION = 6, OBJ_SERIALIZED = 7, OB
     uint32_t generation; /* a new mapping since: what was made from it is out of date */
     HvObject *follows; /* made from this one's buffer */
     uint32_t follows_generation;
-    /* A linear texture Metal cannot view directly, staged around its GPU uses. */
+    /* A linear texture Metal cannot view directly, staged around its GPU uses: whose buffer
+       has the pixels (a guest buffer or a surface), and where in it. linear_row is 0 for all others. */
+    HvObject *linear_source;
     uint64_t linear_offset, linear_row;
     uint64_t length;
     uint32_t vpage;
@@ -238,19 +240,36 @@ static NSUInteger pixel_bytes(MTLPixelFormat f) {
     }
 }
 
+/* What Metal asks of a linear texture's offset and row. It differs between GPUs: 16 bytes on some, 64 on others. */
+static NSUInteger linear_alignment(id<MTLDevice> device, MTLPixelFormat format) {
+    static long least = -1; /* HV_PVG_LINEAR_ALIGN (testing): act like a GPU that asks for at least this */
+    if (least < 0) least = getenv("HV_PVG_LINEAR_ALIGN") ? MAX(atol(getenv("HV_PVG_LINEAR_ALIGN")), 0) : 0;
+    return MAX([device minimumLinearTextureAlignmentForPixelFormat:format], (NSUInteger)least);
+}
+
 /* Metal aborts the app, rather than failing, on a linear texture whose rows don't hold its width or don't fit the buffer.
    A view the guest makes in another format, or a surface read with the wrong description, can ask for one. */
-static BOOL linear_texture_fits(id<MTLDevice> device, MTLTextureDescriptor *t, uint64_t offset, uint64_t row, NSUInteger length) {
+static HvPvgLinearLayout linear_layout(id<MTLDevice> device, MTLTextureDescriptor *t, uint64_t offset, uint64_t row, NSUInteger length) {
     NSUInteger bpp = pixel_bytes(t.pixelFormat);
-    if (!bpp) return YES; /* not checked: as before */
-    NSUInteger align = [device minimumLinearTextureAlignmentForPixelFormat:t.pixelFormat];
-    BOOL ok = hv_pvg_linear_layout(t.width, t.height, bpp, offset, row, length, align) == HV_PVG_LINEAR_VIEW;
-    if (!ok) {
-        static int told;
-        if (told++ < 8) fprintf(stderr, "hengevm: pvg-metal: a %lux%lu format %lu texture can't sit on rows of %llu bytes at %llu in %lu: left empty\n",
-                                (unsigned long)t.width, (unsigned long)t.height, (unsigned long)t.pixelFormat, row, offset, (unsigned long)length);
-    }
-    return ok;
+    if (!bpp) return HV_PVG_LINEAR_VIEW; /* not checked: as before */
+    HvPvgLinearLayout layout = hv_pvg_linear_layout(t.width, t.height, bpp, offset, row, length, linear_alignment(device, t.pixelFormat));
+    static int told;
+    if (layout != HV_PVG_LINEAR_VIEW && told++ < 8)
+        fprintf(stderr, "hengevm: pvg-metal: a %lux%lu format %lu texture can't sit on rows of %llu bytes at %llu in %lu: %s\n",
+                (unsigned long)t.width, (unsigned long)t.height, (unsigned long)t.pixelFormat, row, offset, (unsigned long)length,
+                layout == HV_PVG_LINEAR_COPY ? "copied around its uses" : "left empty");
+    return layout;
+}
+
+/* Metal's blit offsets and rows need only pixel alignment, not the stricter one of
+   newTextureWithDescriptor:offset:bytesPerRow:, so such a texture can be a copy kept in step. */
+static id<MTLTexture> linear_copy_texture(id<MTLDevice> device, MTLTextureDescriptor *t) {
+    if (t.textureType != MTLTextureType2D || t.mipmapLevelCount != 1 || t.arrayLength != 1 || t.sampleCount != 1 || t.depth != 1) return nil;
+    t.storageMode = MTLStorageModePrivate;
+    t.hazardTrackingMode = MTLHazardTrackingModeTracked;
+    /* The guest may view it in another format, which a linear texture always allows and a compressed private one does not. */
+    t.usage |= MTLTextureUsagePixelFormatView;
+    return [device newTextureWithDescriptor:t];
 }
 
 static double now_seconds(void) {
@@ -760,26 +779,10 @@ static MTLTextureDescriptor *descriptor_v2(const uint8_t *d) {
     t.usage |= MTLTextureUsageShaderRead;
     o->parent = b;
     o->follows = b, o->follows_generation = b->generation;
-    NSUInteger bpp = pixel_bytes(t.pixelFormat);
-    HvPvgLinearLayout layout = bpp
-        ? hv_pvg_linear_layout(t.width, t.height, bpp, h.offset, h.row, buffer.length,
-                               [device minimumLinearTextureAlignmentForPixelFormat:t.pixelFormat])
-        : HV_PVG_LINEAR_VIEW;
-    if (layout == HV_PVG_LINEAR_VIEW)
-        o->object = [buffer newTextureWithDescriptor:t offset:h.offset bytesPerRow:h.row];
-    if (layout == HV_PVG_LINEAR_COPY &&
-        t.textureType == MTLTextureType2D && t.mipmapLevelCount == 1 &&
-        t.arrayLength == 1 && t.sampleCount == 1 && t.depth == 1) {
-        /* Metal's blit offsets and pitches need pixel alignment, not the
-           stricter alignment of newTextureWithDescriptor:offset:bytesPerRow:. */
-        t.storageMode = MTLStorageModePrivate;
-        t.hazardTrackingMode = MTLHazardTrackingModeTracked;
-        o->object = [device newTextureWithDescriptor:t];
-        if (o->object) {
-            o->linear_offset = h.offset;
-            o->linear_row = h.row;
-        }
-    }
+    HvPvgLinearLayout layout = linear_layout(device, t, h.offset, h.row, buffer.length);
+    if (layout == HV_PVG_LINEAR_VIEW) o->object = [buffer newTextureWithDescriptor:t offset:h.offset bytesPerRow:h.row];
+    else if (layout == HV_PVG_LINEAR_COPY && (o->object = linear_copy_texture(device, t)))
+        o->linear_source = b, o->linear_offset = h.offset, o->linear_row = h.row;
     if (!o->object) [self complain:[NSString stringWithFormat:@"linear texture format %lu row %llu failed", (unsigned long)t.pixelFormat, h.row]];
 }
 
@@ -1109,8 +1112,15 @@ static void sync_iosurface(HvObject *s) {
             o->object = [device newTextureWithDescriptor:t iosurface:surface->iosurface plane:plane];
         }
     }
-    else if (linear_texture_fits(device, t, surface->first, surface->row, ((id<MTLBuffer>)surface->object).length))
-        o->object = [(id<MTLBuffer>)surface->object newTextureWithDescriptor:t offset:surface->first bytesPerRow:surface->row];
+    else if (surface->object) {
+        /* Small layers (a button's shadow, an icon) have rows of 272 or 528 bytes, which some GPUs cannot view:
+           those get a copy, uploaded before each use and written back after each pass that draws into it. */
+        id<MTLBuffer> pixels = surface->object;
+        HvPvgLinearLayout layout = linear_layout(device, t, surface->first, surface->row, pixels.length);
+        if (layout == HV_PVG_LINEAR_VIEW) o->object = [pixels newTextureWithDescriptor:t offset:surface->first bytesPerRow:surface->row];
+        else if (layout == HV_PVG_LINEAR_COPY && (o->object = linear_copy_texture(device, t)))
+            o->linear_source = surface, o->linear_offset = surface->first, o->linear_row = surface->row;
+    }
     if (!o->object) {
         [self complain:[NSString stringWithFormat:@"surface %llu: format %lu row %llu not possible", h.mapping, (unsigned long)t.pixelFormat, surface->row]];
         t.storageMode = MTLStorageModePrivate;
@@ -1231,8 +1241,8 @@ static HvObject *linear_copy_owner(HvObject *o) {
 static void copy_linear_pixels(id<MTLBlitCommandEncoder> blit, HvReplay *replay, uint32_t task, HvObject *o, BOOL toBuffer) {
     if (!o) return;
     /* A texture view can be the only binding that names a remapped backing buffer. */
-    if (!toBuffer && o->parent->plain_buffer) refresh_pages(replay, task, o->parent);
-    id<MTLBuffer> buffer = o->parent->object;
+    if (!toBuffer && o->linear_source->plain_buffer) refresh_pages(replay, task, o->linear_source);
+    id<MTLBuffer> buffer = o->linear_source->object;
     id<MTLTexture> texture = o->object;
     if (!buffer) return;
     MTLOrigin origin = MTLOriginMake(0, 0, 0);
@@ -2565,7 +2575,7 @@ static NSString *const screen_shaders = @"#include <metal_stdlib>\n"
                                                                                      width:surface->surface_w height:surface->surface_h mipmapped:NO];
         t.storageMode = MTLStorageModeShared;
         t.usage = MTLTextureUsageShaderRead;
-        if (linear_texture_fits(device, t, surface->first, surface->row, ((id<MTLBuffer>)surface->object).length))
+        if (linear_layout(device, t, surface->first, surface->row, ((id<MTLBuffer>)surface->object).length) == HV_PVG_LINEAR_VIEW)
             surface->scanout = [(id<MTLBuffer>)surface->object newTextureWithDescriptor:t offset:surface->first bytesPerRow:surface->row];
         if (!surface->scanout) { [self complain:[NSString stringWithFormat:@"no scanout for surface %llu, row %llu", mapping, surface->row]]; return; }
     }

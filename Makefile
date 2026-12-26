@@ -109,6 +109,10 @@ $(B)/test_pvg_lifecycle: tests/test_pvg_lifecycle.m $(ENGINE) $(DEV)
 $(B)/test_pvg_linear_layout: tests/test_pvg_linear_layout.c devices/pvg_linear_layout.h | $(B)
 	$(CC) $(CFLAGS) $< -o $@
 
+# Draws with the host's GPU, so not in `make test`. It has the replay's source inside it.
+$(B)/test_pvg_surface_copy: tests/test_pvg_surface_copy.m devices/pvg_metal.m devices/pvg_linear_layout.h $(B)/pvg_hash.o | $(B)
+	$(CC) $(CFLAGS) -fobjc-arc $< $(B)/pvg_hash.o $(METAL_LIBS) -o $@
+
 $(B)/hvsparse: tools/hvsparse_main.c host/hvsparse.c host/hvsparse.h | $(B)
 	$(CC) $(CFLAGS) tools/hvsparse_main.c host/hvsparse.c -o $@
 

@@ -9,6 +9,9 @@ Based on [Henge](https://github.com/Leviidev/Henge) at commit `86c81d0`. Changed
 - Only macOS Sequoia is offered.
 - The app is named Mac-light, with its own bundle identifier, URL scheme and icon colour, so it installs beside Henge.
 - GitHub builds include the StikJIT fix for the high memory addresses iPads use.
+- Small layers no longer draw as magenta or empty boxes on GPUs that need wider row alignment, such as the M2
+  ([Henge #252](https://github.com/Leviidev/Henge/issues/252)). It builds on sundf's fix for linear textures
+  ([Henge #241](https://github.com/Leviidev/Henge/pull/241)) and does the same for shared surfaces.
 - Henge's update source, Bitrise build and screenshots are removed.
 
 # Henge's changelog

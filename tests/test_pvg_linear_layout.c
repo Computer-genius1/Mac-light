@@ -14,6 +14,11 @@ int main(void) {
     assert(hv_pvg_linear_layout(128, 128, 4, 32, 512, 81920, 64) == HV_PVG_LINEAR_COPY);
     assert(hv_pvg_linear_layout(44, 44, 4, 2736, 1088, 65536, 64) == HV_PVG_LINEAR_COPY);
     assert(hv_pvg_linear_layout(210, 210, 4, 0, 848, 180224, 64) == HV_PVG_LINEAR_COPY);
+    /* Mapped surfaces of Henge issue #252 (button shadows on an M2 iPad), and the same rows where 16 bytes are enough. */
+    assert(hv_pvg_linear_layout(65, 51, 4, 0, 272, 16384, 64) == HV_PVG_LINEAR_COPY);
+    assert(hv_pvg_linear_layout(130, 101, 4, 0, 528, 65536, 64) == HV_PVG_LINEAR_COPY);
+    assert(hv_pvg_linear_layout(130, 101, 4, 0, 544, 65536, 64) == HV_PVG_LINEAR_COPY);
+    assert(hv_pvg_linear_layout(65, 51, 4, 0, 272, 16384, 16) == HV_PVG_LINEAR_VIEW);
 
     assert(hv_pvg_linear_layout(128, 128, 4, 64, 512, 81920, 64) == HV_PVG_LINEAR_VIEW);
     assert(hv_pvg_linear_layout(4, 2, 4, 0, 64, 80, 64) == HV_PVG_LINEAR_COPY);
