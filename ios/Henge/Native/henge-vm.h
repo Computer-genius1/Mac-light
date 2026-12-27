@@ -122,10 +122,10 @@ uint64_t henge_vm_gpu_frames(void);
 int henge_vm_boot_display(const uint8_t **pixels, int *width, int *height, int *stride);
 void henge_vm_free_display(const uint8_t *pixels);
 
-/* The largest single mapping the address space takes right now, in MB (the
-   increased virtual addressing entitlement raises it). */
 uint64_t henge_largest_reservation_gb(void); /* measuring: the biggest PROT_NONE reservation, in GB */
-uint64_t henge_largest_mapping_mb(void);
+/* The largest single mapping left for a Mac's RAM right now, in MB, beside what the engine needs for a JIT region of
+   jit_bytes (the extended virtual addressing entitlement raises it). */
+uint64_t henge_largest_ram_mb(size_t jit_bytes);
 /* Bytes this process may still allocate before jetsam (os_proc_available_memory). */
 size_t henge_available_memory(void);
 

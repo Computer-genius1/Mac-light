@@ -319,6 +319,11 @@ int hv_machine_init(HvMachine *m, size_t jit_bytes);
 /* The same with JIT memory the host provides (iOS: the region a debugger granted and its writable alias). */
 int hv_machine_init_jit(HvMachine *m, void *rx, void *rw, size_t jit_bytes);
 void hv_machine_free(HvMachine *m);
+/* The big tables hv_machine_init makes beside a JIT region of jit_bytes, in bytes (over 1 GB for a 1 GB region). */
+uint64_t hv_machine_table_bytes(size_t jit_bytes);
+/* The largest piece of address space, in MB, that is left for guest RAM once those tables are made (steps of 512 MB;
+   0: under 1 GB, or no room for the tables). Nothing stays reserved. */
+uint64_t hv_machine_largest_ram_mb(size_t jit_bytes);
 int hv_machine_add_ram(HvMachine *m, uint64_t pa, uint64_t size, void *host, int readonly);
 int hv_machine_add_mmio(HvMachine *m, uint64_t pa, uint64_t size, void *opaque,
                         uint64_t (*read)(void *, uint64_t, unsigned),

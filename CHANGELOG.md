@@ -17,6 +17,8 @@ Based on [Henge](https://github.com/Leviidev/Henge) at commit `86c81d0`. Changed
 - The paste button comes back after text is copied in another app
   ([Henge #226](https://github.com/Leviidev/Henge/issues/226)), with the fix from
   [catnode's fork](https://github.com/catnode/Henge/commit/68f9cc9d1979dffa8d8fd156f9cc67fd519c88de).
+- A Mac's memory is sized after leaving room for the engine's own tables, so it no longer asks for more than fits
+  when the app is signed without extra memory ([Henge #11](https://github.com/Leviidev/Henge/issues/11)).
 - Henge's update source, Bitrise build and screenshots are removed.
 
 # Henge's changelog

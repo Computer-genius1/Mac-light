@@ -34,6 +34,11 @@ jobs:
         run: |
           set -eux
           for t in test_platform test_serial test_dt_fixup; do make "build/$t"; "build/$t"; done
+      - name: Memory for the Mac
+        run: |
+          set -eux
+          make build/test_machine_tables
+          build/test_machine_tables
       - name: Graphics (small surfaces)
         run: |
           set -eux

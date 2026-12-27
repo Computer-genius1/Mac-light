@@ -7,7 +7,7 @@ import UIKit
 enum GuestMemory {
     /// Why a Mac got less than it needs, for the message that says so.
     static let noStorage = "needs a few more GB of free storage for the Mac's memory."
-    static let noAddressSpace = "needs a larger block of memory than Mac-light can get right now. Close Mac-light completely, open it again and retry. If it still happens, the app was probably signed without the Extended Virtual Addressing entitlement."
+    static let noAddressSpace = "needs a larger block of memory than Mac-light can get right now. Close Mac-light completely, open it again and retry. A smaller code cache (Settings, Performance) also leaves more room. If it still happens, the app was probably signed without the Extended Virtual Addressing entitlement."
 
     /// Points the engine at the file (it is unlinked as soon as it is open) and returns the size that fits, in MB,
     /// and what to blame if that is too little.
@@ -19,10 +19,10 @@ enum GuestMemory {
         let room = free > 0 ? UInt64(max(free - (2 << 30), 0)) >> 20 : UInt64.max
         // The address space held for Mac apps since JIT came on would otherwise leave only ~2.5 GB in one piece.
         henge_ios_release_high_hold()
-        let reach = henge_largest_mapping_mb()
+        let reach = henge_largest_ram_mb(JITBootstrap.jitBytes)
         let mappable = reach > 512 ? reach - 512 : 0
         let ram = min(UInt64(mac.ramMB), room, mappable) / 512 * 512
-        HengeLog.log("session", "guest RAM \(ram) MB (asked \(mac.ramMB), disk room \(room), largest mapping \(reach))")
+        HengeLog.log("session", "guest RAM \(ram) MB (asked \(mac.ramMB), disk room \(room), largest mapping beside the engine's tables \(reach))")
         return (ram, mappable < room ? noAddressSpace : noStorage)
     }
 }

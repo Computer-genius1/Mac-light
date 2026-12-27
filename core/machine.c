@@ -2,6 +2,7 @@
 
 #include <mach/mach.h>
 #include <mach/mach_time.h>
+#include <sys/mman.h>
 #include <sched.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -59,6 +60,64 @@ int hv_machine_init_jit(HvMachine *m, void *rx, void *rw, size_t jit_bytes) {
     return init_rest(m);
 }
 
+/* As many blocks as the region holds (a block is at least ~160 bytes of
+   code), so the region filling, not this table, is what flushes; two
+   chainable exits each at most. Untouched entries cost nothing. */
+static uint32_t blocks_for(size_t jit_bytes) {
+    return (uint32_t)(jit_bytes / 160 < 4096 ? 4096 : jit_bytes / 160);
+}
+
+/* What init_rest callocs, but for the small per-CPU stashes: keep the two in step (tests/test_machine_tables.c). */
+enum { TABLES = 8 + 3 * HV_MAX_CPUS };
+static void table_sizes(size_t jit_bytes, size_t out[TABLES]) {
+    HvMachine *m = NULL; /* only for sizeof */
+    size_t blocks = blocks_for(jit_bytes), slots = blocks * 2;
+    int n = 0;
+    out[n++] = blocks * sizeof(HvBlock);
+    out[n++] = slots * sizeof *m->slots;
+    out[n++] = slots * sizeof *m->slot_site;
+    out[n++] = slots * sizeof *m->slot_stub;
+    out[n++] = slots * sizeof *m->slot_cond;
+    out[n++] = slots * sizeof *m->slot_xa;
+    out[n++] = slots * sizeof *m->slot_xpa;
+    out[n++] = slots * sizeof *m->slot_xnext;
+    for (int i = 0; i < HV_MAX_CPUS; i++) {
+        out[n++] = (size_t)HV_IJC_TABLES * HV_IJC_TABLE_BYTES;
+        out[n++] = ((size_t)1 << HV_UCODE_BITS) * 8;
+        out[n++] = 65536 * sizeof *m->percpu[i].cid_chunks;
+    }
+}
+
+uint64_t hv_machine_table_bytes(size_t jit_bytes) {
+    size_t sizes[TABLES];
+    uint64_t total = 0;
+    table_sizes(jit_bytes, sizes);
+    for (int i = 0; i < TABLES; i++) total += sizes[i];
+    return total;
+}
+
+uint64_t hv_machine_largest_ram_mb(size_t jit_bytes) {
+    size_t sizes[TABLES];
+    void *held[TABLES];
+    int n = 0;
+    uint64_t found = 0;
+    table_sizes(jit_bytes, sizes);
+    /* PROT_NONE reservations cost no memory. The tables come first, as when a machine is made: they may go into
+       smaller gaps, or take their share of the largest one. */
+    for (; n < TABLES; n++) {
+        held[n] = mmap(NULL, sizes[n], PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
+        if (held[n] == MAP_FAILED) break;
+    }
+    for (uint64_t mb = 16896; n == TABLES && !found && mb >= 1024; mb -= 512) { /* 16 GB, the most a Mac can ask for, plus what the caller keeps back */
+        void *p = mmap(NULL, mb << 20, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
+        if (p == MAP_FAILED) continue;
+        munmap(p, mb << 20);
+        found = mb;
+    }
+    while (n--) munmap(held[n], sizes[n]);
+    return found;
+}
+
 static int init_rest(HvMachine *m) {
     pthread_mutex_init(&m->big_mu, NULL);
     pthread_cond_init(&m->big_cv, NULL);
@@ -103,11 +162,8 @@ static int init_rest(HvMachine *m) {
        costs ~13% of the code (Mac 2026-11-09: 296-300 against 259-261 bytes a block), and the phone's code cache
        fills every 40-60 s: worth a phone A/B (HV_RECHECK 0 vs 1 over a login), not a Mac one (~7K such accesses/s). */
     hv_knob[HV_K_RECHECK] = getenv("HV_RECHECK") ? atoi(getenv("HV_RECHECK")) : 1;
-    /* As many blocks as the region holds (a block is at least ~160 bytes of
-       code), so the region filling, not this table, is what flushes; two
-       chainable exits each at most. Untouched entries cost nothing. */
-    size_t bytes = m->jit.capacity * sizeof(uint32_t);
-    m->max_blocks = (uint32_t)(bytes / 160 < 4096 ? 4096 : bytes / 160);
+    /* These tables take over 1 GB of address space beside a 1 GB region: table_sizes counts them. */
+    m->max_blocks = blocks_for(m->jit.capacity * sizeof(uint32_t));
     m->max_slots = m->max_blocks * 2;
     m->blocks = calloc(m->max_blocks, sizeof(HvBlock));
     if (!m->blocks) return -1;

@@ -527,13 +527,4 @@ uint64_t henge_largest_reservation_gb(void) {
     return 0;
 }
 
-uint64_t henge_largest_mapping_mb(void) {
-    for (uint64_t mb = 16896; mb >= 1024; mb -= 512) { /* 16 GB, the most a Mac can ask for, plus what the caller keeps back */
-        void *p = mmap(NULL, mb << 20, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
-        if (p != MAP_FAILED) {
-            munmap(p, mb << 20);
-            return mb;
-        }
-    }
-    return 0;
-}
+uint64_t henge_largest_ram_mb(size_t jit_bytes) { return hv_machine_largest_ram_mb(jit_bytes); }
